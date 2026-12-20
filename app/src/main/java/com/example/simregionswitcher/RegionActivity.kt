@@ -238,11 +238,11 @@ class RegionActivity : Activity() {
     private fun chooseLanguage() {
         val manager=getSystemService(android.app.LocaleManager::class.java)
         val current=manager.applicationLocales
-        val selected=when { current.isEmpty -> 0;current[0].language=="ru" -> 1;else -> 2 }
+        val selected=when { current.isEmpty -> 0;current[0].language=="ru" -> 1;current[0].language=="be" -> 3;else -> 2 }
         AlertDialog.Builder(this).setTitle(R.string.language_title)
-            .setSingleChoiceItems(arrayOf(getString(R.string.polish_system),"Русский","English"),selected) { dialog,index ->
+            .setSingleChoiceItems(arrayOf(getString(R.string.polish_system),"Русский","English","Беларуская"),selected) { dialog,index ->
                 saveDraft();dialog.dismiss()
-                manager.applicationLocales=android.os.LocaleList.forLanguageTags(when(index) { 1 -> "ru";2 -> "en";else -> "" })
+                manager.applicationLocales=android.os.LocaleList.forLanguageTags(when(index) { 1 -> "ru";2 -> "en";3 -> "be";else -> "" })
             }.setNegativeButton(android.R.string.cancel,null).show()
     }
     private fun showApnSettings(open: Boolean) {
@@ -1506,6 +1506,7 @@ class RegionActivity : Activity() {
             settingsLanguage.text=getString(R.string.language_title)+"\n"+when {
                 language.isEmpty -> getString(R.string.polish_system)
                 language[0].language=="ru" -> "Русский"
+                language[0].language=="be" -> "Беларуская"
                 else -> "English"
             }
             listOf(settingsAppearance,settingsColors,settingsLanguage,phoneSetting,shizukuSetting,settingsApnLink).forEach { styleSettingsValue(it) }
