@@ -1,6 +1,6 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android { namespace = "com.example.simregionswitcher"; compileSdk = 35
- defaultConfig { applicationId = "com.example.simregionswitcher.v2"; minSdk = 33; targetSdk = 35; versionCode = 92; versionName = "2.65-t2" }
+ defaultConfig { applicationId = "com.example.simregionswitcher.v2"; minSdk = 33; targetSdk = 35; versionCode = 94; versionName = "2.67" }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
  buildFeatures { aidl = true }

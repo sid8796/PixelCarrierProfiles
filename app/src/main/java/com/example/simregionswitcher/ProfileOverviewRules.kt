@@ -4,7 +4,7 @@ package com.example.simregionswitcher
 object ProfileOverviewRules {
     fun durationSeconds(millis:Long?):Long? = millis?.takeIf { it in 0..86400000 }?.let { (it+500)/1000 }
     fun expectedFor(id:String):Map<String,Any> = when(id) {
-        "a1_by" -> LocalPbRules.expectedFlags+LocalPbRules.expectedIntegers+LocalPbRules.expectedStrings
+        "a1_by" -> LocalPbRules.expectedFlags+LocalPbRules.expectedIntegers+LocalPbRules.expectedStrings+LocalPbRules.expectedArrays
         "mts_by" -> MtsByRules.expectedFlags+MtsByRules.expectedIntegers+MtsByRules.expectedStrings
         "mts_ru" -> MtsRuRules.expectedFlags+MtsRuRules.expectedIntegers
         "beeline_ru" -> BeelineRuRules.expectedFlags+BeelineRuRules.expectedIntegers+BeelineRuRules.expectedStrings

@@ -40,6 +40,8 @@ apns {
   }
 }
 configs {
+  config { key: "iwlan.epdg_static_address_string" text_value: "epdg.epc.mnc001.mcc257.pub.3gppnetwork.org" }
+  config { key: "iwlan.epdg_address_priority_int_array" int_array { value: 0 value: 1 } }
   config { key: "carrier_default_wfc_ims_enabled_bool" bool_value: false }
   config { key: "default_vm_number_string" text_value: "+375296000200" }
   config { key: "vendor.ims.carrier_video_over_lte_bool" bool_value: true }

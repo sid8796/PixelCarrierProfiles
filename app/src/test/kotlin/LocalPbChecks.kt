@@ -27,7 +27,9 @@ fun localPbChecks(): Int {
     val bsfEntry=message(2,text(1,LocalPbRules.BSF_KEY)+text(2,LocalPbRules.BSF_SERVER))
     val bsfPort=message(2,text(1,LocalPbRules.BSF_PORT_KEY)+integer(3,8080))
     val voicemail=message(2,text(1,LocalPbRules.VOICEMAIL_KEY)+text(2,LocalPbRules.VOICEMAIL_NUMBER))
-    val server=serverEntry+apnEntry+bsfEntry+bsfPort+voicemail
+    val epdg=message(2,text(1,LocalPbRules.EPDG_KEY)+text(2,LocalPbRules.EPDG_SERVER))
+    val priority=message(2,text(1,LocalPbRules.EPDG_PRIORITY_KEY)+message(7,integer(1,0)+integer(1,1)))
+    val server=serverEntry+apnEntry+bsfEntry+bsfPort+voicemail+epdg+priority
     fun profile(config: ByteArray,name: String="a1_by",version: Int=16)=message(1,name.toByteArray())+integer(2,version)+apns+message(4,config+message(2,message(1,LocalPbRules.USSD_KEY.toByteArray())+integer(3,1))+server)
     val keys=LocalPbRules.keys
     val config=keys.map { entry(it,if(LocalPbRules.expectedFlags.getValue(it)) 1 else 0) }.reduce { a,b -> a+b }
@@ -35,6 +37,8 @@ fun localPbChecks(): Int {
     expect(LocalPbRules.decode(valid).flags==LocalPbRules.expectedFlags)
     expect(fixture.contentEquals(valid))
     expect(LocalPbRules.decode(fixture).flags==LocalPbRules.expectedFlags)
+    expect(LocalPbRules.decode(fixture).arrays==LocalPbRules.expectedArrays)
+    rejects { LocalPbRules.decode(fixture+message(4,priority)) }
     expect(LocalPbRules.decode(profile(keys.map { entry(it,0) }.reduce { a,b -> a+b })).flags.values.none { it })
     rejects { LocalPbRules.decode(byteArrayOf()) }
     rejects { LocalPbRules.decode(ByteArray(4097)) }
@@ -216,7 +220,7 @@ fun localPbChecks(): Int {
     expect(!ProfileOverviewRules.configVerified(overview-LocalPbRules.XCAP_APN_KEY))
     expect(!ProfileOverviewRules.configVerified(overview+mapOf(LocalPbRules.XCAP_APN_KEY to "default")))
     expect(!ProfileOverviewRules.configVerified(overview+mapOf(LocalPbRules.XCAP_APN_KEY to true)))
-    fun withStrings(entries:ByteArray)=message(1,"a1_by".toByteArray())+integer(2,16)+apns+message(4,config+ussd+entries+bsfEntry+bsfPort+voicemail)
+    fun withStrings(entries:ByteArray)=message(1,"a1_by".toByteArray())+integer(2,16)+apns+message(4,config+ussd+entries+bsfEntry+bsfPort+voicemail+epdg+priority)
     rejects { LocalPbRules.decode(withStrings(serverEntry)) }
     rejects { LocalPbRules.decode(withStrings(apnEntry)) }
     rejects { LocalPbRules.decode(withStrings(serverEntry+serverEntry)) }
@@ -233,7 +237,7 @@ fun localPbChecks(): Int {
     expect(!ProfileOverviewRules.configVerified(overview+mapOf(LocalPbRules.BSF_PORT_KEY to 80)))
     expect(!ProfileOverviewRules.configVerified(overview+mapOf(LocalPbRules.BSF_PORT_KEY to "8080")))
     expect(!ProfileOverviewRules.configVerified(overview+mapOf(LocalPbRules.BSF_KEY to "other.example")))
-    fun rawConfig(extra:ByteArray)=message(1,"a1_by".toByteArray())+integer(2,16)+apns+message(4,config+ussd+serverEntry+apnEntry+extra)
+    fun rawConfig(extra:ByteArray)=message(1,"a1_by".toByteArray())+integer(2,16)+apns+message(4,config+ussd+serverEntry+apnEntry+extra+voicemail+epdg+priority)
     rejects { LocalPbRules.decode(rawConfig(bsfEntry)) }
     rejects { LocalPbRules.decode(rawConfig(bsfPort)) }
     rejects { LocalPbRules.decode(rawConfig(bsfEntry+message(2,text(1,LocalPbRules.BSF_PORT_KEY)+integer(3,80)))) }
@@ -267,7 +271,7 @@ fun localPbChecks(): Int {
     expect(LocalPbApnRules.xcapVisibilityUpdates(listOf(legacyXcap+mapOf("type" to "dun")),3).isEmpty())
     rejects { LocalPbRules.decode(profile(config+voicemail)) }
     val wrongVm=message(2,text(1,LocalPbRules.VOICEMAIL_KEY)+text(2,"+375296000210"))
-    rejects { LocalPbRules.decode(message(1,"a1_by".toByteArray())+integer(2,16)+apns+message(4,config+ussd+serverEntry+apnEntry+bsfEntry+bsfPort+wrongVm)) }
+    rejects { LocalPbRules.decode(message(1,"a1_by".toByteArray())+integer(2,16)+apns+message(4,config+ussd+serverEntry+apnEntry+bsfEntry+bsfPort+wrongVm+epdg+priority)) }
     expect(LocalPbRules.validMode(LocalPbRules.VOICEMAIL_V15))
     expect(!LocalPbRules.canSubmitMode(LocalPbRules.VOICEMAIL_V15))
     rejects { LocalPbRules.decode(profile(config,version=15)) }

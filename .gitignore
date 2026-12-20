@@ -13,3 +13,5 @@ local.properties
 *.log
 .env
 .env.*
+
+!apk/PixelCarrierProfiles-2.67.apk

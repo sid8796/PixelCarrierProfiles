@@ -17,7 +17,12 @@
     "bsf.bsf_server_port_int": 8080,
     "vendor.ims.carrier_video_over_lte_bool": true,
     "default_vm_number_string": "+375296000200",
-    "carrier_default_wfc_ims_enabled_bool": false
+    "carrier_default_wfc_ims_enabled_bool": false,
+    "iwlan.epdg_static_address_string": "epdg.epc.mnc001.mcc257.pub.3gppnetwork.org",
+    "iwlan.epdg_address_priority_int_array": [
+      0,
+      1
+    ]
   },
   "apns": [
     {

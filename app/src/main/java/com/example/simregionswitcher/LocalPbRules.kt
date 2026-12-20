@@ -30,8 +30,12 @@ object LocalPbRules {
     val expectedIntegers get()=mapOf(USSD_KEY to 1, BSF_PORT_KEY to 8080)
     const val VOICEMAIL_KEY="default_vm_number_string"
     const val VOICEMAIL_NUMBER="+375296000200"
-    val expectedStrings get()=mapOf(XCAP_SERVER_KEY to XCAP_SERVER, XCAP_APN_KEY to XCAP_APN, BSF_KEY to BSF_SERVER, VOICEMAIL_KEY to VOICEMAIL_NUMBER)
-    val allKeys get()=keys+expectedIntegers.keys+expectedStrings.keys
+    const val EPDG_KEY="iwlan.epdg_static_address_string"
+    const val EPDG_SERVER="epdg.epc.mnc001.mcc257.pub.3gppnetwork.org"
+    const val EPDG_PRIORITY_KEY="iwlan.epdg_address_priority_int_array"
+    val expectedArrays get()=mapOf(EPDG_PRIORITY_KEY to listOf(0,1))
+    val expectedStrings get()=mapOf(EPDG_KEY to EPDG_SERVER,XCAP_SERVER_KEY to XCAP_SERVER, XCAP_APN_KEY to XCAP_APN, BSF_KEY to BSF_SERVER, VOICEMAIL_KEY to VOICEMAIL_NUMBER)
+    val allKeys get()=keys+expectedIntegers.keys+expectedStrings.keys+expectedArrays.keys
     data class Profile(val name: String, val version: Long, val flags: Map<String, Boolean>,val integers:Map<String,Int>,val strings:Map<String,String>,val arrays:Map<String,List<Int>> = emptyMap())
     private data class Field(val tag: Int, val number: Long? = null, val data: ByteArray? = null)
     private class Cursor(val bytes: ByteArray) {
@@ -76,7 +80,7 @@ object LocalPbRules {
         val keys=expectedFlags.keys.toList()
         val expectedIntegers=if(t2) T2RuRules.expectedIntegers else if(megafon) MegafonRuRules.expectedIntegers else if(beeline) BeelineRuRules.expectedIntegers else if(ru) MtsRuRules.expectedIntegers else if(mts) MtsByRules.expectedIntegers else this.expectedIntegers
         val expectedStrings=if(t2) T2RuRules.expectedStrings else if(megafon) MegafonRuRules.expectedStrings else if(beeline) BeelineRuRules.expectedStrings else if(ru) emptyMap() else if(mts) MtsByRules.expectedStrings else this.expectedStrings
-        val expectedArrays=if(megafon) MegafonRuRules.expectedArrays else emptyMap()
+        val expectedArrays=if(megafon) MegafonRuRules.expectedArrays else if(name=="a1_by") this.expectedArrays else emptyMap()
         val allKeys=keys+expectedIntegers.keys+expectedStrings.keys+expectedArrays.keys
         val apns=Cursor(outer.single { it.tag==3 }.data ?: error("APN_TYPE")).fields()
         require(apns.size==(if(ru) 3 else 4) && apns.all { it.tag==2 && it.data!=null })

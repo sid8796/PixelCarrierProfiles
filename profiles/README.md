@@ -1,3 +1,7 @@
-# A1 BY v16 in app 2.52
+# Профили операторов
 
-PB bytes are unchanged: read-only Internet/MMS, hidden IMS/XCAP, voicemail access +375296000200. Cleanup is implemented by the app on the same Apply action. Obsolete Velcom APNs visible through the selected A1 SIM APN view can be removed even when their stored sub_id is stale. Other operators and unknown/service APNs remain protected. See root README for the exact policy. Device timing/result pending.
+Источник для редактирования — JSON и textproto. Встроенные PB в app/src/main/assets должны совпадать с profiles/*.pb. Для каждого изменения PB нужно обновлять контрольную сумму и проверку разрешённых параметров в коде.
+
+A1 BY содержит четыре APN (Internet, MMS, IMS, XCAP), номер голосовой почты и явный ePDG с приоритетом [0, 1]. VoWiFi выключен по умолчанию. Работа VoWiFi с новым ePDG на устройстве не проверена.
+
+Российские профили экспериментальные. Применение ограничено MCC/MNC соответствующей SIM.
