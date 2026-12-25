@@ -53,7 +53,9 @@ object LocalPbRules {
         fun fields(): List<Field> {
             val result=mutableListOf<Field>()
             while(index<bytes.size) {
-                require(result.size<16)
+            // Carrier profiles may contain more than the original 16 config entries.
+            // Keep a bounded parser while allowing the expanded A1 profile.
+            require(result.size<64)
                 val raw=integer();require(raw>0 && raw<=Int.MAX_VALUE)
                 val tag=(raw shr 3).toInt();require(tag>0)
                 result+=when((raw and 7).toInt()) {
@@ -154,3 +156,4 @@ object LocalPbRules {
     fun validTarget(mode: String,reset: Boolean,sourceMcc: String,sourceMnc: String,mcc: String,mnc: String)=
         validMode(mode) && (mode.isEmpty() || !reset && sourceMcc==(if(mode in setOf(T2RuRules.APPLY,T2RuRules.CLEAR,MegafonRuRules.APPLY,MegafonRuRules.CLEAR,MegafonRuRules.PREVIOUS_APPLY,BeelineRuRules.APPLY,BeelineRuRules.CLEAR,MtsRuRules.APPLY,MtsRuRules.CLEAR,MtsRuRules.PREVIOUS_APPLY)) "250" else "257") && sourceMnc==(if(mode in setOf(T2RuRules.APPLY,T2RuRules.CLEAR)) "20" else if(mode in setOf(BeelineRuRules.APPLY,BeelineRuRules.CLEAR)) "99" else if(mode in setOf(MtsByRules.APPLY,MtsByRules.CLEAR,MegafonRuRules.APPLY,MegafonRuRules.CLEAR,MegafonRuRules.PREVIOUS_APPLY)) "02" else "01") && mcc==sourceMcc && mnc==sourceMnc)
 }
+
