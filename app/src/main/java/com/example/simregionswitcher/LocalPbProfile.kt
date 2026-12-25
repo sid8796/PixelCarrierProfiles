@@ -7,7 +7,7 @@ import java.security.MessageDigest
 
 /** Immutable bundled experiment; the UI and writer verify the same bytes. No external-file execution. */
 object LocalPbProfile {
-    const val SHA256="c8f996e7b379d306732b5fe6afa076505c1db05d30dec1d1fced24d4e59e78a3"
+    const val SHA256="4a747827358b6c8339c8283a7c56ac25e8299c71b974e5561b4c1727d72a392b"
     fun load(context: Context,id:String="a1_by"): LocalPbRules.Profile {
         require(id in setOf("a1_by","mts_by","mts_ru","beeline_ru","megafon_ru","t2_ru"))
         val bytes=context.assets.open("$id.pb").use { it.readNBytes(4097) }

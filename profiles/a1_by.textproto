@@ -44,15 +44,15 @@ configs {
   config { key: "iwlan.epdg_address_priority_int_array" int_array { value: 0 value: 1 } }
   config { key: "carrier_default_wfc_ims_enabled_bool" bool_value: false }
   config { key: "default_vm_number_string" text_value: "+375296000200" }
-  config { key: "vendor.ims.carrier_video_over_lte_bool" bool_value: false }
+  config { key: "vendor.ims.carrier_video_over_lte_bool" bool_value: true }
   config { key: "bsf.bsf_server_fqdn_string" text_value: "bsf.ims.mnc001.mcc257.pub.3gppnetwork.org" }
   config { key: "bsf.bsf_server_port_int" int_value: 8080 }
   config { key: "xcap_apn_name_string" text_value: "xcap" }
   config { key: "imsss.ut_as_server_fqdn_string" text_value: "xcap.ims.mnc001.mcc257.pub.3gppnetwork.org" }
-  config { key: "carrier_vt_available_bool" bool_value: false }
+  config { key: "carrier_vt_available_bool" bool_value: true }
   config { key: "carrier_volte_available_bool" bool_value: true }
   config { key: "editable_enhanced_4g_lte_bool" bool_value: true }
-  config { key: "hide_enhanced_4g_lte_bool" bool_value: false }
+  config { key: "hide_enhanced_4g_lte_bool" bool_value: true }
   config { key: "enhanced_4g_lte_on_by_default_bool" bool_value: true }
   config { key: "carrier_wfc_ims_available_bool" bool_value: true }
   config { key: "carrier_supports_ss_over_ut_bool" bool_value: true }
