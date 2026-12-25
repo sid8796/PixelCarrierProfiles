@@ -53,7 +53,9 @@ object LocalPbRules {
         fun fields(): List<Field> {
             val result=mutableListOf<Field>()
             while(index<bytes.size) {
-                require(result.size<16)
+            // Carrier profiles may contain more than the original 16 config entries.
+            // Keep a bounded parser while allowing the expanded A1 profile.
+            require(result.size<64)
                 val raw=integer();require(raw>0 && raw<=Int.MAX_VALUE)
                 val tag=(raw shr 3).toInt();require(tag>0)
                 result+=when((raw and 7).toInt()) {
