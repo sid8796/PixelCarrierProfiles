@@ -12,7 +12,6 @@ import android.telephony.SubscriptionManager
 import android.util.Log
 import android.view.View
 import android.widget.*
-import rikka.shizuku.Shizuku
 import java.text.DateFormat
 import java.util.Date
 
@@ -36,9 +35,9 @@ class MainActivity : Activity() {
     private var lastReadRevision = 0L
     private var lastWaitingId = 0L
     private val readListener: () -> Unit = { renderReadState() }
-    private val binderReceived = Shizuku.OnBinderReceivedListener { runOnUiThread { if (!isDestroyed) updateShizukuStatus() } }
-    private val binderDead = Shizuku.OnBinderDeadListener { runOnUiThread { if (!isDestroyed) updateShizukuStatus() } }
-    private val shizukuPermission = Shizuku.OnRequestPermissionResultListener { code, grant ->
+    private val binderReceived = LocalAccess.OnBinderReceivedListener { runOnUiThread { if (!isDestroyed) updateShizukuStatus() } }
+    private val binderDead = LocalAccess.OnBinderDeadListener { runOnUiThread { if (!isDestroyed) updateShizukuStatus() } }
+    private val shizukuPermission = LocalAccess.OnRequestPermissionResultListener { code, grant ->
         if (code == SHIZUKU_REQUEST) runOnUiThread {
             if (!isDestroyed) {
                 record(if (grant == PackageManager.PERMISSION_GRANTED) "SHIZUKU_PERMISSION_GRANTED" else "SHIZUKU_PERMISSION_DENIED")
@@ -123,9 +122,9 @@ class MainActivity : Activity() {
         // A restored report is a dated snapshot, never a fresh package lookup.
         carrier.text = savedInstanceState?.getString("carrier") ?: getString(R.string.not_checked)
         liveRead.text = savedInstanceState?.getString("liveRead") ?: getString(R.string.read_not_checked)
-        Shizuku.addBinderReceivedListenerSticky(binderReceived)
-        Shizuku.addBinderDeadListener(binderDead)
-        Shizuku.addRequestPermissionResultListener(shizukuPermission)
+        LocalAccess.addBinderReceivedListenerSticky(binderReceived)
+        LocalAccess.addBinderDeadListener(binderDead)
+        LocalAccess.addRequestPermissionResultListener(shizukuPermission)
         ReaderSession.listen(readListener)
         updateShizukuStatus()
         if (savedInstanceState == null && intent.getBooleanExtra("openStatus", false))
@@ -271,20 +270,7 @@ class MainActivity : Activity() {
     }
 
     private fun authorizeShizuku() {
-        updateShizukuStatus()
-        val error = ReaderSession.accessError()
-        if (error == null) return
-        if (error != "SHIZUKU_NOT_AUTHORIZED") {
-            Toast.makeText(this, errorText(error), Toast.LENGTH_LONG).show(); return
-        }
-        try {
-            if (Shizuku.shouldShowRequestPermissionRationale()) {
-                Toast.makeText(this, R.string.shizuku_denied_help, Toast.LENGTH_LONG).show()
-            } else Shizuku.requestPermission(SHIZUKU_REQUEST)
-        } catch (_: RuntimeException) {
-            shizukuStatus.setText(R.string.shizuku_unavailable)
-            record("SHIZUKU_AUTHORIZATION_ERROR")
-        }
+        LocalAccess.openSetup(this)
     }
 
     private fun startRead(operation: ReadOperation) {
@@ -627,9 +613,9 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         statusDialog?.dismiss()
         ReaderSession.remove(readListener)
-        Shizuku.removeBinderReceivedListener(binderReceived)
-        Shizuku.removeBinderDeadListener(binderDead)
-        Shizuku.removeRequestPermissionResultListener(shizukuPermission)
+        LocalAccess.removeBinderReceivedListener(binderReceived)
+        LocalAccess.removeBinderDeadListener(binderDead)
+        LocalAccess.removeRequestPermissionResultListener(shizukuPermission)
         super.onDestroy()
     }
     companion object {

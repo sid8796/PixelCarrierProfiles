@@ -38,6 +38,7 @@ fun main() {
     val profileDisplayChecks=profileDisplayChecks()
     val operationChecks=operationTraceChecks()
     val leaseChecks = permissionLeaseChecks()
+    println("PASS: ${localAdbChecks()} local ADB challenge/replay/expiry/input isolation cases")
     println("PASS: ${beelineRuChecks()} Beeline binding/APN/profile/status isolation cases")
     println("PASS: ${startupAccessChecks()} startup permission sequence/lifecycle/denial cases")
     println("PASS: ${megafonRuChecks()} Megafon profile/binding/APN/status cases")

@@ -12,14 +12,13 @@ import android.os.Looper
 import android.provider.Settings
 import android.telephony.SubscriptionManager
 import android.util.AtomicFile
-import rikka.shizuku.Shizuku
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** Inspect never starts instrumentation. No automatic apply, reset, cancellation or retry. */
+/** Inspect never starts instrumentation. Automatic restore is limited to a previously successful local profile. */
 object RegionSession {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
@@ -134,6 +133,39 @@ object RegionSession {
         val list = context.getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList ?: return false
         return list.count { plan.matches(it.simSlotIndex, it.subscriptionId, it.mccString, it.mncString, it.isEmbedded) } == 1
     }
+
+    /**
+     * Reapply the last successfully written local profile once after an Android reboot.
+     * The caller must invoke this only after the local ADB helper is connected.  We
+     * require an exact subscription identity match and consume the boot marker before
+     * starting the write, so a failed attempt is not retried in a loop.
+     */
+    fun autoRestoreAfterReboot(context: Context, subscriptions: List<android.telephony.SubscriptionInfo>): Boolean {
+        initialize(context)
+        if (busy || blocksReads || ReaderSession.state.running || ApnSession.pending || !LocalAccess.pingBinder()) return false
+        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return false
+        val currentBoot = boot()
+        if (currentBoot < 0) return false
+        val pref = preferences()
+        val candidate = (0..1).asSequence()
+            .mapNotNull { slot ->
+                val slotBootKey = "slot_${slot}_boot"
+                // Profiles created before the boot marker was added already have the
+                // same marker on the main operation record, so use it as migration.
+                val savedBoot = if (pref.contains(slotBootKey)) pref.getInt(slotBootKey, -1)
+                else pref.getInt("boot", -1)
+                val saved = history(slot)
+                val sub = subscriptions.singleOrNull { it.simSlotIndex == slot }
+                if (savedBoot < 0 || savedBoot == currentBoot || saved == null ||
+                    saved.code != "MODIFIER_REPORTED_SUCCESS" || !BundledProfiles.isApply(saved.plan.configMode) ||
+                    sub == null || !saved.plan.matches(sub.simSlotIndex, sub.subscriptionId, sub.mccString, sub.mncString, sub.isEmbedded)) null
+                else saved.plan
+            }.firstOrNull() ?: return false
+        if (!canApplyDirect(candidate) || !mapped(context, candidate)) return false
+        if (!pref.edit().putInt("slot_${candidate.slot}_boot", currentBoot).commit()) return false
+        applyDirect(context, candidate, restoreApn = false)
+        return true
+    }
     private fun service(context: Context): ICarrierTrial? {
         val resetting = activePlan?.reset == true
         val direct = preferences().getBoolean("direct", false)
@@ -151,7 +183,7 @@ object RegionSession {
             }
             connection = conn
             try {
-                Shizuku.bindUserService(Shizuku.UserServiceArgs(ComponentName(context, if (delegated) DelegatedCarrierService::class.java else if (native) NativeCarrierService::class.java else CarrierTrialService::class.java))
+                LocalAccess.bindUserService(LocalAccess.UserServiceArgs(ComponentName(context, if (delegated) DelegatedCarrierService::class.java else if (native) NativeCarrierService::class.java else CarrierTrialService::class.java))
                     .tag(if (delegated) "sim-region-delegated-carrier" else if (native) "sim-region-native-carrier" else if (direct) "sim-region-carrier-direct" else if (resetting) "sim-region-carrier-restore" else "sim-region-a1-trial").version(if (delegated) 23 else if (native || direct || resetting) 1 else 3)
                     .daemon(false).debuggable(false).processNameSuffix(if (delegated) "delegatedcarrier" else if (native) "nativecarrier" else if (direct) "direct" else if (resetting) "restore" else "a1trial"), conn)
             } catch (_: RuntimeException) { signal.countDown() }
@@ -205,7 +237,10 @@ object RegionSession {
         }
         if (expectedPhase == "apply" && resultCode in RegionGuard.completedApply) {
             check(preferences().edit().putString("slot_${expectedPlan.slot}_plan", RegionPlanCodec.json(expectedPlan))
-                .putString("slot_${expectedPlan.slot}_outcome", resultCode).putBoolean("slot_${expectedPlan.slot}_internet_verified", resultCode=="MODIFIER_REPORTED_SUCCESS" && packet.getString("detail").orEmpty().contains(":internet=")).putLong("slot_${expectedPlan.slot}_time", System.currentTimeMillis()).commit())
+                .putString("slot_${expectedPlan.slot}_outcome", resultCode)
+                .putBoolean("slot_${expectedPlan.slot}_internet_verified", resultCode=="MODIFIER_REPORTED_SUCCESS" && packet.getString("detail").orEmpty().contains(":internet="))
+                .putLong("slot_${expectedPlan.slot}_time", System.currentTimeMillis())
+                .putInt("slot_${expectedPlan.slot}_boot", boot()).commit())
         }
         val hold = needsHold(resultCode)
         check(preferences().edit().putBoolean("locked", expectedPhase == "apply" || hold)
