@@ -17,8 +17,8 @@ object LocalPbRules {
     const val PREVIOUS_APPLY = "a1_by_v2"
     const val LEGACY_APPLY = "a1_by_v1"
     const val CLEAR = "a1_by_clear_v1"
-    val keys = listOf("carrier_volte_available_bool", "carrier_wfc_ims_available_bool", "carrier_supports_ss_over_ut_bool", "show_4g_for_lte_data_icon_bool", "hide_lte_plus_data_icon_bool", "carrier_vt_available_bool", "vendor.ims.carrier_video_over_lte_bool", "carrier_default_wfc_ims_enabled_bool")
-    val expectedFlags get()=keys.associateWith { it!="hide_lte_plus_data_icon_bool" && it!="carrier_default_wfc_ims_enabled_bool" }
+    val keys = listOf("carrier_volte_available_bool", "carrier_wfc_ims_available_bool", "carrier_supports_ss_over_ut_bool", "show_4g_for_lte_data_icon_bool", "hide_lte_plus_data_icon_bool", "carrier_vt_available_bool", "vendor.ims.carrier_video_over_lte_bool", "editable_enhanced_4g_lte_bool", "enhanced_4g_lte_on_by_default_bool", "carrier_default_wfc_ims_enabled_bool")
+    val expectedFlags get()=keys.associateWith { it!="hide_lte_plus_data_icon_bool" && it!="carrier_default_wfc_ims_enabled_bool" && it!="carrier_vt_available_bool" && it!="vendor.ims.carrier_video_over_lte_bool" }
     const val USSD_KEY="carrier_ussd_method_int"
     const val XCAP_SERVER_KEY="imsss.ut_as_server_fqdn_string"
     const val XCAP_SERVER="xcap.ims.mnc001.mcc257.pub.3gppnetwork.org"
