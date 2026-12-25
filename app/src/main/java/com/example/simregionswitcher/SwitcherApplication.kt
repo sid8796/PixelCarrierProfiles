@@ -8,6 +8,7 @@ import android.os.LocaleList
 class SwitcherApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        LocalAccess.initialize(this)
         val prefs=getSharedPreferences("app_language",MODE_PRIVATE)
         if(!prefs.getBoolean("initialized",false)) {
             val manager=getSystemService(LocaleManager::class.java)

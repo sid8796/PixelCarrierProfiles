@@ -1,9 +1,14 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android { namespace = "com.example.simregionswitcher"; compileSdk = 35
- defaultConfig { applicationId = "com.example.simregionswitcher.v2"; minSdk = 33; targetSdk = 35; versionCode = 95; versionName = "2.68" }
+ defaultConfig { applicationId = "com.example.simregionswitcher.v2"; minSdk = 33; targetSdk = 35; versionCode = 111; versionName = "2.84" }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
  buildFeatures { aidl = true }
+ sourceSets.getByName("main").assets.srcDir(rootProject.file("third_party"))
+ packaging { resources {
+    excludes += setOf("META-INF/versions/**", "META-INF/INDEX.LIST", "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA")
+    merges += setOf("META-INF/LICENSE.md")
+ } }
 }
 
 
@@ -27,8 +32,7 @@ tasks.register<JavaExec>("coreChecks") {
 
 dependencies {
     implementation(files("libs/hiddenapibypass-6.1.aar"))
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation(fileTree("libs/local-adb") { include("*.jar") })
 }
 
 

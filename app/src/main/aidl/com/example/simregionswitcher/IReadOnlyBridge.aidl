@@ -7,5 +7,6 @@ interface IReadOnlyBridge {
     Bundle readTransport(int logicalSlot, int subscriptionId) = 2;
     Bundle readCapabilities(int logicalSlot, int subscriptionId) = 3;
     Bundle readImsNumber(int logicalSlot, int subscriptionId) = 4;
+    boolean returnToApp() = 5;
     void destroy() = 16777114;
 }

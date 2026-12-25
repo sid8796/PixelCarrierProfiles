@@ -12,7 +12,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.telephony.SubscriptionManager
 import org.json.JSONObject
-import rikka.shizuku.Shizuku
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -239,7 +238,7 @@ object ApnSession {
                 override fun onServiceDisconnected(name: ComponentName?) { bridge=null; signal.countDown() }
             }
             connection=conn
-            try { Shizuku.bindUserService(Shizuku.UserServiceArgs(ComponentName(app!!,ApnBridgeService::class.java))
+            try { LocalAccess.bindUserService(LocalAccess.UserServiceArgs(ComponentName(app!!,ApnBridgeService::class.java))
                 .tag(if(legacy) "sim-region-experimental-apn" else "sim-region-working-apn").version(if(legacy) 1 else 2).daemon(false).debuggable(false).processNameSuffix(if(legacy) "apn" else "workingapn"),conn) }
             catch (_: RuntimeException) { signal.countDown() }
         }

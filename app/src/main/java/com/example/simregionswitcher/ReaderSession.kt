@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import rikka.shizuku.Shizuku
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -84,9 +83,9 @@ object ReaderSession {
 
     fun accessError(): String? = try {
         when {
-            !Shizuku.pingBinder() -> "SHIZUKU_NOT_RUNNING"
-            Shizuku.isPreV11() || Shizuku.getVersion() < 13 -> "SHIZUKU_TOO_OLD"
-            Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> "SHIZUKU_NOT_AUTHORIZED"
+            !LocalAccess.pingBinder() -> "SHIZUKU_NOT_RUNNING"
+            LocalAccess.isPreV11() || LocalAccess.getVersion() < 13 -> "SHIZUKU_TOO_OLD"
+            LocalAccess.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> "SHIZUKU_NOT_AUTHORIZED"
             else -> null
         }
     } catch (_: RuntimeException) { "SHIZUKU_UNAVAILABLE" }
@@ -217,10 +216,10 @@ object ReaderSession {
                 }
             }
             connection = conn // Keep the connection alive; a late bind never starts a read by itself.
-            val args = Shizuku.UserServiceArgs(ComponentName(context, ReaderUserService::class.java))
+            val args = LocalAccess.UserServiceArgs(ComponentName(context, ReaderUserService::class.java))
                 .tag("sim-region-read-only").version(10).daemon(false).debuggable(false)
                 .processNameSuffix("readonly")
-            try { Shizuku.bindUserService(args, conn) }
+            try { LocalAccess.bindUserService(args, conn) }
             catch (error: RuntimeException) { connected = null; connection = null; throw error }
         }
         if (connected?.await(10, TimeUnit.SECONDS) != true) return null

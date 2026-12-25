@@ -20,6 +20,21 @@ class ReaderUserService(private val context: Context) : IReadOnlyBridge.Stub() {
     private val active = AtomicBoolean(false)
     private var activeWatcher: IBinder? = null
 
+    /** Fixed UI target only, requested after successful local ADB connection. */
+    override fun returnToApp(): Boolean {
+        if (Binder.getCallingUid() != appUid) throw SecurityException("Unexpected caller")
+        val identity=Binder.clearCallingIdentity()
+        return try {
+            val process=ProcessBuilder("/system/bin/am","start","--user",(appUid/100000).toString(),
+                "--activity-clear-top","--activity-single-top","-n",
+                "${context.packageName}/${RegionActivity::class.java.name}")
+                .redirectOutput(java.io.File("/dev/null")).redirectError(java.io.File("/dev/null")).start()
+            if(process.waitFor(4,TimeUnit.SECONDS)) process.exitValue()==0
+            else { process.destroy();false }
+        } catch (_: Exception) { false }
+        finally { Binder.restoreCallingIdentity(identity) }
+    }
+
     override fun readIms(logicalSlot: Int, subscriptionId: Int, requestId: Long, callback: IReaderCallback): Bundle =
         read(ReadOperation.IMS, logicalSlot, subscriptionId, requestId, callback)
 

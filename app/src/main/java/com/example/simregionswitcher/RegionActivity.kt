@@ -32,7 +32,6 @@ import android.view.ViewOutlineProvider
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.*
-import rikka.shizuku.Shizuku
 import java.text.DateFormat
 import java.util.Date
 
@@ -171,10 +170,14 @@ class RegionActivity : Activity() {
     private val bars = mutableMapOf<Int, List<View>>()
     private val listener: () -> Unit = { if (::localApply.isInitialized && !isDestroyed) render() }
     private var permissionPromptPending=false
+    private var autoReconnectAttempted=false
+    private var autoRestoreAttempted=false
+    private var imsAutoRetryKey=""
+    private var imsAutoRetryUsed=false
     private val startupAccess = Runnable { maybeRequestStartupAccess() }
-    private val binderReceived = Shizuku.OnBinderReceivedListener { runOnUiThread { if (!isDestroyed) { render(); scheduleStartupAccess() } } }
-    private val binderDead = Shizuku.OnBinderDeadListener { runOnUiThread { if (!isDestroyed) render() } }
-    private val permissionResult = Shizuku.OnRequestPermissionResultListener { request, _ ->
+    private val binderReceived = LocalAccess.OnBinderReceivedListener { runOnUiThread { if (!isDestroyed) { render(); scheduleStartupAccess(); maybeAutoRestore() } } }
+    private val binderDead = LocalAccess.OnBinderDeadListener { runOnUiThread { if (!isDestroyed) render() } }
+    private val permissionResult = LocalAccess.OnRequestPermissionResultListener { request, _ ->
         if (request == 820) runOnUiThread { if (!isDestroyed) { permissionPromptPending=false;log("SHIZUKU_PERMISSION_RESULT"); render();scheduleStartupAccess() } }
     }
     private val radioTick = object : Runnable {
@@ -435,8 +438,8 @@ class RegionActivity : Activity() {
         buildApn()
         val testingStart=root.childCount
         buildTesting()
-        Shizuku.addBinderReceivedListenerSticky(binderReceived); Shizuku.addBinderDeadListener(binderDead)
-        Shizuku.addRequestPermissionResultListener(permissionResult); ReaderSession.listen(listener)
+        LocalAccess.addBinderReceivedListenerSticky(binderReceived); LocalAccess.addBinderDeadListener(binderDead)
+        LocalAccess.addRequestPermissionResultListener(permissionResult); ReaderSession.listen(listener)
         tools.visibility = if (savedInstanceState?.getBoolean("tools") == true) View.VISIBLE else View.GONE
         logView.visibility = if (savedInstanceState?.getBoolean("log") == true) View.VISIBLE else View.GONE
         buildNavigation(outer,scroll,formStart,testingStart,savedInstanceState)
@@ -931,6 +934,7 @@ class RegionActivity : Activity() {
         val desired=if(visible && selectedPage==0) selected()?.let { ImsNumberSession.Target(it.simSlotIndex,it.subscriptionId) } else null
         if(imsTarget!=desired) {
             closeIms(); imsTarget=desired; imsSlot=desired?.slot ?: -1
+            imsAutoRetryKey=""; imsAutoRetryUsed=false
             desired?.let { ImsNumberSession.show(it) }
         }
         imsTarget?.takeIf { !validIms(it) }?.let {
@@ -965,6 +969,16 @@ class RegionActivity : Activity() {
                 DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.finishedAt))) } ?: getString(R.string.capability_not_checked)
             imsTexts[slot]?.text = listOfNotNull(if (checking) getString(R.string.read_running) else null,
                 whenText, snapshot?.result?.error?.let { getString(R.string.classic_api_error, it) }).joinToString("\n")
+            val transientError = snapshot?.result?.error in setOf("TRANSPORT_ERROR", "BRIDGE_DIED", "STALE_HELPER", "BRIDGE_NOT_CONNECTED")
+            val retryKey = "${target.slot}:${target.subId}"
+            if (snapshot?.result?.error == null) {
+                imsAutoRetryKey=""; imsAutoRetryUsed=false
+            } else if (transientError && !checking && !imsAutoRetryUsed && imsAutoRetryKey != retryKey) {
+                imsAutoRetryKey=retryKey; imsAutoRetryUsed=true
+                handler.postDelayed({
+                    if (visible && imsTarget == target && !ReaderSession.state.running) refreshImsStatus()
+                }, 1_200)
+            }
             val data = snapshot?.result?.takeIf { it.error == null }
             val caps = data?.capabilities
             val registration = getString(when (data?.transport?.state) {
@@ -1340,16 +1354,7 @@ class RegionActivity : Activity() {
         }
     }
     private fun authorizeShizuku() {
-        if(permissionPromptPending) return
-        try {
-            if (ReaderSession.accessError() == null) Toast.makeText(this, R.string.classic_authorized, Toast.LENGTH_SHORT).show()
-            else if (Shizuku.pingBinder() && !Shizuku.isPreV11()) {
-                drafts().edit().putBoolean("shizuku_request_seen",true).apply()
-                permissionPromptPending=true
-                Shizuku.requestPermission(820)
-            }
-            else Toast.makeText(this, R.string.shizuku_not_running, Toast.LENGTH_LONG).show()
-        } catch (_: RuntimeException) { permissionPromptPending=false;Toast.makeText(this, R.string.shizuku_unavailable, Toast.LENGTH_LONG).show() }
+        LocalAccess.openSetup(this)
     }
     private fun reload() {
         saveDraft(); subscriptionError = false
@@ -1540,8 +1545,23 @@ class RegionActivity : Activity() {
         getSharedPreferences("classic_ui_log", MODE_PRIVATE).edit().putString("lines", logLines.joinToString("\n")).apply()
         if (::logView.isInitialized) logView.text = logLines.joinToString("\n")
     }
+    private fun maybeAutoRestore() {
+        if (autoRestoreAttempted || !visible || !LocalAccess.pingBinder()) return
+        autoRestoreAttempted = true
+        if (RegionSession.autoRestoreAfterReboot(this, subscriptions)) {
+            log("PROFILE_AUTO_RESTORE_STARTED")
+            render()
+        }
+    }
     override fun onResume() {
         super.onResume(); visible = true; ApnSession.onForeground(); reload(); RegionSession.onVisible(this);requestProfileCheck();scheduleStartupAccess()
+        if (!autoReconnectAttempted && !LocalAccess.pingBinder()) {
+            autoReconnectAttempted = true
+            LocalAccess.reconnectIfPaired { error ->
+                if (error != null && error != "LOCAL_NETWORK_PERMISSION_REQUIRED") log("LOCAL_ADB_AUTO_RECONNECT_$error")
+                if (error == null) maybeAutoRestore()
+            }
+        } else maybeAutoRestore()
         handler.removeCallbacks(radioTick); handler.postDelayed(radioTick, 5_000)
     }
     override fun onPause() {
@@ -1565,8 +1585,8 @@ class RegionActivity : Activity() {
     }
     override fun onDestroy() {
         handler.removeCallbacks(startupAccess);handler.removeCallbacks(radioTick);handler.removeCallbacks(profileAutoRead);ReaderSession.remove(listener)
-        Shizuku.removeBinderReceivedListener(binderReceived); Shizuku.removeBinderDeadListener(binderDead)
-        Shizuku.removeRequestPermissionResultListener(permissionResult); super.onDestroy()
+        LocalAccess.removeBinderReceivedListener(binderReceived); LocalAccess.removeBinderDeadListener(binderDead)
+        LocalAccess.removeRequestPermissionResultListener(permissionResult); super.onDestroy()
     }
 }
 

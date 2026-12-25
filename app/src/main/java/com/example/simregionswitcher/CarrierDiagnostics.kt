@@ -48,18 +48,8 @@ class CarrierDiagnostics(private val context: Context) {
             sections += context.getString(R.string.carrier_error, error.javaClass.simpleName)
             onEvent("CARRIER_CHECK_ERROR")
         }
-        // A separate lookup: its failure must not overwrite the Carrier IMS result.
-        try {
-            val shizuku = pm.getPackageInfo(SHIZUKU_PACKAGE, PackageManager.PackageInfoFlags.of(0L))
-            sections += context.getString(R.string.shizuku_found, state(shizuku.applicationInfo?.enabled == true))
-            onEvent("SHIZUKU_PACKAGE_FOUND")
-        } catch (_: PackageManager.NameNotFoundException) {
-            sections += context.getString(R.string.shizuku_missing)
-            onEvent("SHIZUKU_PACKAGE_NOT_FOUND")
-        } catch (error: RuntimeException) {
-            sections += context.getString(R.string.shizuku_unknown, error.javaClass.simpleName)
-            onEvent("SHIZUKU_LOOKUP_ERROR")
-        }
+        sections += context.getString(if (LocalAccess.pingBinder()) R.string.adb_connected else R.string.adb_disconnected)
+        onEvent(if (LocalAccess.pingBinder()) "LOCAL_ADB_CONNECTED" else "LOCAL_ADB_DISCONNECTED")
         sections += context.getString(R.string.stage2_limits)
         return sections.joinToString("\n\n")
     }
@@ -69,7 +59,6 @@ class CarrierDiagnostics(private val context: Context) {
 
     companion object {
         const val CARRIER_PACKAGE = "io.github.vvb2060.ims.mod"
-        const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
         private const val EXPECTED_INSTRUMENTATION = "io.github.vvb2060.ims.privileged.ImsModifier"
     }
 }

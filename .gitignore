@@ -15,3 +15,4 @@ local.properties
 .env.*
 
 !apk/PixelCarrierProfiles-2.67.apk
+!apk/PixelCarrierProfiles-2.84.apk
