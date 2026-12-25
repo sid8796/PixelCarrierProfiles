@@ -27,9 +27,6 @@ object ReaderProtocol {
         "carrier_volte_available_bool",
         "carrier_wfc_ims_available_bool",
         "carrier_vt_available_bool",
-        "vendor.ims.carrier_video_over_lte_bool",
-        "editable_enhanced_4g_lte_bool",
-        "enhanced_4g_lte_on_by_default_bool",
         "carrier_supports_ss_over_ut_bool",
         "carrier_cross_sim_ims_available_bool"
     )
